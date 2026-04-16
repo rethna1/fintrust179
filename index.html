@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FinTrust Premium ELSS Calculator</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{
+  font-family: Arial;
+  background:#f4f6f9;
+  padding:15px;
+  margin:0;
+}
+
+h2{text-align:center;}
+
+.card{
+  background:#fff;
+  padding:15px;
+  border-radius:8px;
+  margin-bottom:15px;
+  box-shadow:0 2px 6px rgba(0,0,0,0.1);
+}
+
+label{
+  font-weight:bold;
+  display:block;
+  margin-top:10px;
+}
+
+input,select{
+  width:100%;
+  height:48px;
+  padding:10px;
+  margin-top:5px;
+  border-radius:8px;
+  border:2px solid #ccc;
+  font-size:16px;
+  box-sizing:border-box;
+  -webkit-appearance:none;
+  background:#fff;
+}
+
+input:focus,select:focus{
+  border-color:#0aa06e;
+  outline:none;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  margin-top:10px;
+  border:none;
+  border-radius:6px;
+  font-weight:bold;
+}
+
+.calc{background:#0a7cff;color:#fff;}
+.share{background:#25D366;color:#fff;}
+
+.result{
+  background:#eef5ff;
+  padding:15px;
+  border-radius:8px;
+  line-height:1.6;
+}
+</style>
+</head>
+
+<body>
+
+<h2>📊 Premium ELSS Tax + Wealth Calculator</h2>
+
+<div class="card">
+
+<label>Annual Income (₹)</label>
+<input type="number" id="income" value="800000">
+
+<label>80C Investment (₹)</label>
+<input type="number" id="invest" value="150000">
+
+<label>Tax Regime</label>
+<select id="regime">
+<option value="old">Old Regime</option>
+<option value="new">New Regime</option>
+</select>
+
+<label>Expected Return (%)</label>
+<input type="number" id="rate" value="12">
+
+<label>Investment Years</label>
+<input type="number" id="years" value="10">
+
+<button class="calc" onclick="calculate()">Calculate</button>
+<button class="share" onclick="share()">Share WhatsApp</button>
+
+</div>
+
+<div class="result" id="result"></div>
+
+<canvas id="chart"></canvas>
+
+<script>
+
+let summaryText="";
+let chart;
+
+function format(n){
+  return "₹ " + Math.round(n).toLocaleString("en-IN");
+}
+
+/* OLD TAX */
+function taxOld(income){
+let tax=0;
+
+if(income>250000){
+  tax+=Math.min(income-250000,250000)*0.05;
+}
+if(income>500000){
+  tax+=Math.min(income-500000,500000)*0.20;
+}
+if(income>1000000){
+  tax+=(income-1000000)*0.30;
+}
+
+return tax;
+}
+
+/* NEW TAX (₹12L REBATE) */
+function taxNew(income){
+
+let taxable = income - 50000;
+let tax = 0;
+
+if(taxable > 300000){
+  tax += Math.min(taxable-300000,300000)*0.05;
+}
+if(taxable > 600000){
+  tax += Math.min(taxable-600000,300000)*0.10;
+}
+if(taxable > 900000){
+  tax += Math.min(taxable-900000,300000)*0.15;
+}
+if(taxable > 1200000){
+  tax += Math.min(taxable-1200000,300000)*0.20;
+}
+if(taxable > 1500000){
+  tax += (taxable-1500000)*0.30;
+}
+
+/* KEY FIX */
+if(taxable <= 1200000){
+  tax = 0;
+}
+
+return tax;
+}
+
+function calculate(){
+
+let income = +document.getElementById("income").value;
+let invest = +document.getElementById("invest").value;
+let regime = document.getElementById("regime").value;
+let rate = +document.getElementById("rate").value/100;
+let years = +document.getElementById("years").value;
+
+/* TAX */
+
+let taxBefore, taxAfter;
+
+if(regime=="old"){
+  taxBefore = taxOld(income);
+  taxAfter = taxOld(income - Math.min(invest,150000));
+}else{
+  taxBefore = taxNew(income);
+  taxAfter = taxNew(income);
+}
+
+let taxSaved = taxBefore - taxAfter;
+
+/* EXPLANATION FOR NEW REGIME */
+
+let regimeNote = "";
+
+if(regime=="new"){
+regimeNote =
+"<br><b>⚠️ New Regime Explanation</b><br>"+
+"✔ 80C deduction (ELSS) is NOT allowed<br>"+
+"✔ Government gives lower tax rates instead<br>"+
+"✔ Income up to ₹12 lakh may have ZERO tax due to rebate<br>"+
+"✔ So tax remains same before & after investment<br>"+
+"<b>👉 ELSS works only for wealth creation here</b><br><br>";
+}
+
+/* WEALTH */
+
+let lumpsumValue = invest * Math.pow(1+rate,years);
+
+let monthlySIP = invest/12;
+let r = rate/12;
+let n = years*12;
+
+let sipValue = monthlySIP*((Math.pow(1+r,n)-1)/r)*(1+r);
+
+/* RESULT */
+
+document.getElementById("result").innerHTML=
+
+"<b>💰 TAX ANALYSIS</b><br>"+
+"Regime: "+regime.toUpperCase()+"<br>"+
+"Tax Before: "+format(taxBefore)+"<br>"+
+"Tax After: "+format(taxAfter)+"<br>"+
+"<b>Tax Saved: "+format(taxSaved)+"</b><br><br>"+
+
+regimeNote+
+
+"<b>📈 WEALTH CREATION</b><br>"+
+"Lumpsum Value: "+format(lumpsumValue)+"<br>"+
+"SIP (Monthly "+format(monthlySIP)+") Value: "+format(sipValue)+"<br><br>"+
+
+"<b>🎯 FINAL INSIGHT</b><br>"+
+"✔ ELSS helps save tax under Old Regime<br>"+
+"✔ Under New Regime, only wealth benefit<br>"+
+"✔ Power of compounding builds long-term wealth<br>"+
+"✔ Ideal for goal-based investing";
+
+/* CHART */
+
+if(chart) chart.destroy();
+
+chart = new Chart(document.getElementById("chart"),{
+type:"bar",
+data:{
+labels:["Tax Before","Tax After","Lumpsum","SIP"],
+datasets:[{
+data:[taxBefore,taxAfter,lumpsumValue,sipValue],
+borderWidth:2
+}]
+}
+});
+
+/* WHATSAPP */
+
+let totalSIP = monthlySIP * 12 * years;
+
+summaryText=
+"📊 FinTrust ELSS Detailed Report\n\n"+
+
+"👤 Income: Rs "+income.toLocaleString("en-IN")+"\n"+
+"📌 Regime: "+regime.toUpperCase()+"\n\n"+
+
+"💰 TAX DETAILS\n"+
+"Tax Before: Rs "+Math.round(taxBefore).toLocaleString("en-IN")+"\n"+
+"Tax After: Rs "+Math.round(taxAfter).toLocaleString("en-IN")+"\n"+
+"Tax Saved: Rs "+Math.round(taxSaved).toLocaleString("en-IN")+"\n\n"+
+
+"📈 INVESTMENT DETAILS\n"+
+"Lumpsum Investment: Rs "+invest.toLocaleString("en-IN")+"\n"+
+"Lumpsum Value: Rs "+Math.round(lumpsumValue).toLocaleString("en-IN")+"\n\n"+
+
+"🔁 SIP DETAILS\n"+
+"Monthly SIP: Rs "+Math.round(monthlySIP).toLocaleString("en-IN")+"\n"+
+"Total SIP Invested: Rs "+Math.round(totalSIP).toLocaleString("en-IN")+"\n"+
+"SIP Value: Rs "+Math.round(sipValue).toLocaleString("en-IN")+"\n\n"+
+
+"💡 INSIGHT\n"+
+(regime=="old" ?
+"ELSS gives tax saving + wealth creation\n" :
+"ELSS gives wealth creation (no tax benefit in new regime)\n")+
+
+"📞 FinTrust\n8590858767";
+
+}
+
+function share(){
+if(!summaryText){
+alert("Calculate first");
+return;
+}
+window.open("https://wa.me/?text="+encodeURIComponent(summaryText),'_blank');
+}
+
+</script>
+
+</body>
+</html>
